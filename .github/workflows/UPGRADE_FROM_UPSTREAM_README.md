@@ -127,7 +127,7 @@ For situations where conflicts occur or manual intervention is required, follow 
     gh pr review <PR-NUMBER> --approve
 
     # Merge
-    gh pr merge <PR-NUMBER> --squash --admin
+    gh pr merge <PR-NUMBER> --merge --admin
 
     # Trigger build
     gh workflow run build-push-neubirdai.yml -f git_tag=v2.75.2
@@ -394,7 +394,7 @@ gh workflow run upgrade-from-upstream.yml \
 3. **Merge the PR:**
 
    ```bash
-   gh pr merge <PR-NUMBER> --squash --admin
+   gh pr merge <PR-NUMBER> --merge --admin
    ```
 
 4. **Trigger Build Workflow:**
@@ -674,7 +674,7 @@ gh workflow run upgrade-from-upstream.yml \
 
    ```bash
    gh pr review <PR-NUMBER> --approve
-   gh pr merge <PR-NUMBER> --squash --admin
+   gh pr merge <PR-NUMBER> --merge --admin
    ```
 
 4. **Trigger build workflow:**
@@ -890,7 +890,7 @@ Manual Steps:
 gh pr review <PR-NUMBER> --approve
 
 # Merge PR
-gh pr merge <PR-NUMBER> --squash
+gh pr merge <PR-NUMBER> --merge
 
 # Manually trigger build with correct tag
 gh workflow run build-push-neubirdai.yml -f git_tag=v2.75.2
@@ -982,7 +982,7 @@ gh pr create \
 # Settings → Secrets → Actions
 
 # If not configured, merge manually
-gh pr merge <PR-NUMBER> --squash --admin
+gh pr merge <PR-NUMBER> --merge --admin
 
 # Then trigger build
 gh workflow run build-push-neubirdai.yml -f git_tag=v2.75.2
@@ -1210,7 +1210,7 @@ gh pr create --title "Upgrade Langfuse to v2.75.2" --body "[auto-merge]" --base 
 # Skip all automation
 gh pr create --title "Upgrade Langfuse to v2.75.2" --base main --head <branch-name>
 gh pr review <PR-NUMBER> --approve
-gh pr merge <PR-NUMBER> --squash
+gh pr merge <PR-NUMBER> --merge
 gh workflow run build-push-neubirdai.yml -f git_tag=v2.75.2
 ```
 

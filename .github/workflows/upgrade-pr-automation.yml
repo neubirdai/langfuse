@@ -233,10 +233,12 @@ jobs:
           RETRIES=5
           for attempt in $(seq 1 $RETRIES); do
             echo "Merge attempt $attempt of $RETRIES..."
+            # Use a merge commit, not squash, so main records the upstream tag as merged
+            # and later upgrades only merge what is new upstream.
             # Remove --admin flag to respect branch protection (or keep it if you trust the upgrade process)
-            # Option 1: Respect checks (recommended) - use: gh pr merge "$PR_NUMBER" --squash --auto
-            # Option 2: Bypass checks (faster but risky) - use: gh pr merge "$PR_NUMBER" --squash --admin
-            if gh pr merge "$PR_NUMBER" --squash --auto; then
+            # Option 1: Respect checks (recommended) - use: gh pr merge "$PR_NUMBER" --merge --auto
+            # Option 2: Bypass checks (faster but risky) - use: gh pr merge "$PR_NUMBER" --merge --admin
+            if gh pr merge "$PR_NUMBER" --merge --auto; then
               echo "merge_status=success" >> $GITHUB_OUTPUT
               echo "::notice::PR merged successfully"
               echo "::endgroup::"
