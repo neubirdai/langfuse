@@ -183,8 +183,14 @@ jobs:
 
           echo "Attempting to merge tag $TAG to detect potential conflicts..."
 
-          # Attempt merge with custom commit message
-          if git merge "$TAG" -m "Merge tag '$TAG' into $BRANCH_NAME"; then
+          # Attempt merge without committing so the fork's workflows can be kept
+          if git merge --no-commit --no-ff "$TAG"; then
+            # Keep the fork's own workflows: upstream workflow changes would make
+            # the push fail, since GITHUB_TOKEN cannot update workflow files
+            git restore --source=HEAD --staged --worktree -- .github/workflows
+            if [ -f .git/MERGE_HEAD ]; then
+              git commit --no-edit -m "Merge tag '$TAG' into $BRANCH_NAME"
+            fi
             echo "::notice::Merge completed successfully - no conflicts"
             echo "merge_status=success" >> $GITHUB_OUTPUT
             echo "has_conflicts=false" >> $GITHUB_OUTPUT
