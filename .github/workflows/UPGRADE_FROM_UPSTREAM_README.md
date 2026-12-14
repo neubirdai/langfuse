@@ -211,6 +211,7 @@ The upgrade system consists of two complementary workflows:
 | ----------------- | --------------------- | ------------------ | -------------------------- |
 | `GITHUB_TOKEN`    | Default token         | Always (automatic) | Provided by GitHub Actions |
 | `LANGFUSE_PR_PAT` | Personal Access Token | Auto-merge enabled | `repo`, `workflow`         |
+| `LANGFUSE_PR_CREATE_PAT` | Personal Access Token | Clean-merge PR creation | Pull requests: write, Contents: read; owner must differ from `LANGFUSE_PR_PAT` |
 | `DOCKER_USERNAME` | Docker Hub username   | Build workflow     | -                          |
 | `DOCKER_PASSWORD` | Docker Hub token      | Build workflow     | -                          |
 
