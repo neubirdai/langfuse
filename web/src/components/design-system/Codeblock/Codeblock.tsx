@@ -1,3 +1,5 @@
+import { clsx } from "clsx";
+import { cva } from "class-variance-authority";
 import { memo, useMemo, useState } from "react";
 import { Check, Copy, Highlighter, ListTree } from "@langfuse/icons";
 import hljs from "highlight.js/lib/core";
@@ -13,11 +15,9 @@ import markdown from "highlight.js/lib/languages/markdown";
 import { SyntaxHighlight } from "@/src/components/design-system/SyntaxHighlight/SyntaxHighlight";
 import { DropdownIndicator } from "@/src/components/design-system/DropdownIndicator/DropdownIndicator";
 import { IconButton } from "@/src/components/design-system/IconButton/IconButton";
-// eslint-disable-next-line boundaries/dependencies -- Existing standalone select trigger.
-import { SelectDropdown } from "@/src/components/design-system/fields/internal/SelectDropdown/SelectDropdown";
+import { SelectDropdown } from "@/src/components/design-system/internal/SelectDropdown/SelectDropdown";
 import { Tooltip } from "@/src/components/design-system/Tooltip/Tooltip";
 import { useCopyToClipboard } from "@/src/hooks/useCopyToClipboard";
-import { cn } from "@/src/utils/tailwind";
 import { formatJson } from "@/src/utils/formatJson";
 import { normalizeCodeblockLanguage } from "@/src/utils/normalizeCodeblockLanguage";
 
@@ -110,6 +110,15 @@ for (const { value, grammar } of languageOptions) {
   detector.registerLanguage(value, grammar);
 }
 
+const codeClasses = cva("min-h-0 overflow-auto font-mono text-xs", {
+  variants: {
+    readOnly: {
+      true: "whitespace-pre",
+      false: "break-all whitespace-pre-wrap",
+    },
+  },
+});
+
 export const Codeblock = memo(function Codeblock({
   language: languageConfig,
   value,
@@ -165,12 +174,6 @@ export const Codeblock = memo(function Codeblock({
     language === "text";
   const codePadding =
     variant === "read-only" ? "0.75rem 2.5rem 0.75rem 0.75rem" : "0.75rem";
-  const codeClassName = cn(
-    "min-h-0 overflow-auto font-mono text-xs",
-    variant === "read-only"
-      ? "whitespace-pre"
-      : "break-all whitespace-pre-wrap",
-  );
 
   const handleCopy = () =>
     copy(displayText).catch((error: unknown) => {
@@ -189,7 +192,7 @@ export const Codeblock = memo(function Codeblock({
 
   return (
     <div
-      className={cn(
+      className={clsx(
         "codeblock relative flex min-h-0 w-full min-w-0 flex-col overflow-hidden rounded-md font-sans",
         !borderless && "border",
         variant === "read-only" ? "bg-muted" : "bg-muted/30",
@@ -292,16 +295,22 @@ export const Codeblock = memo(function Codeblock({
         </div>
       )}
       {bypassHighlighting ? (
-        <pre className={codeClassName} style={{ padding: codePadding }}>
+        <pre
+          className={codeClasses({ readOnly: variant === "read-only" })}
+          style={{ padding: codePadding }}
+        >
           {displayText}
         </pre>
       ) : (
         <SyntaxHighlight theme={theme} code={displayText} language={language}>
-          {({ className, style, content }) => (
+          {(highlight) => (
             <pre
-              className={cn(className, codeClassName)}
+              className={codeClasses({
+                readOnly: variant === "read-only",
+                className: highlight.className,
+              })}
               style={{
-                ...style,
+                ...highlight.style,
                 margin: 0,
                 width: "100%",
                 background: "transparent",
@@ -311,7 +320,7 @@ export const Codeblock = memo(function Codeblock({
                 overflow: "auto",
               }}
             >
-              {content}
+              {highlight.content}
             </pre>
           )}
         </SyntaxHighlight>

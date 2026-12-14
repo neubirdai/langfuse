@@ -4,10 +4,11 @@ import { type ParsedOrganization } from "@langfuse/shared";
 import {
   redis,
   hashSecretKey,
-  getDisplaySecretKey,
+  redactApiKey,
   createShaHash,
   createAuthzContextCacheKey,
   AUTHZ_CONTEXT_CACHE_PATTERN,
+  safeMultiDel,
 } from "@langfuse/shared/src/server";
 import { processThresholds } from "../ee/usageThresholds/thresholdProcessing";
 import { bulkUpdateOrganizations } from "../ee/usageThresholds/bulkUpdates";
@@ -63,7 +64,7 @@ describe("Usage Threshold Cache Invalidation", () => {
         id: testApiKeyId,
         publicKey: testApiKeyPublic,
         hashedSecretKey: await hashSecretKey(testApiKeySecret),
-        displaySecretKey: getDisplaySecretKey(testApiKeySecret),
+        displaySecretKey: redactApiKey(testApiKeySecret),
         projectId: testProjectId,
         note: "Test key for cache invalidation",
       },
@@ -71,10 +72,7 @@ describe("Usage Threshold Cache Invalidation", () => {
 
     // Clear Redis cache
     if (redis) {
-      const keys = await redis.keys(AUTHZ_CONTEXT_CACHE_PATTERN);
-      if (keys.length > 0) {
-        await redis.del(keys);
-      }
+      await safeMultiDel(redis, await redis.keys(AUTHZ_CONTEXT_CACHE_PATTERN));
     }
   });
 
@@ -92,10 +90,7 @@ describe("Usage Threshold Cache Invalidation", () => {
 
     // Clear Redis cache
     if (redis) {
-      const keys = await redis.keys(AUTHZ_CONTEXT_CACHE_PATTERN);
-      if (keys.length > 0) {
-        await redis.del(keys);
-      }
+      await safeMultiDel(redis, await redis.keys(AUTHZ_CONTEXT_CACHE_PATTERN));
     }
   });
 
@@ -119,7 +114,7 @@ describe("Usage Threshold Cache Invalidation", () => {
       publicKey: testApiKeyPublic,
       hashedSecretKey: await hashSecretKey(testApiKeySecret),
       fastHashedSecretKey: fastHashedKey,
-      displaySecretKey: getDisplaySecretKey(testApiKeySecret),
+      displaySecretKey: redactApiKey(testApiKeySecret),
       note: "Test key",
       createdAt: new Date().toISOString(),
       lastUsedAt: null,
@@ -207,7 +202,7 @@ describe("Usage Threshold Cache Invalidation", () => {
       publicKey: testApiKeyPublic,
       hashedSecretKey: await hashSecretKey(testApiKeySecret),
       fastHashedSecretKey: fastHashedKey,
-      displaySecretKey: getDisplaySecretKey(testApiKeySecret),
+      displaySecretKey: redactApiKey(testApiKeySecret),
       note: "Test key",
       createdAt: new Date().toISOString(),
       lastUsedAt: null,
@@ -307,7 +302,7 @@ describe("Usage Threshold Cache Invalidation", () => {
       publicKey: testApiKeyPublic,
       hashedSecretKey: await hashSecretKey(testApiKeySecret),
       fastHashedSecretKey: fastHashedKey,
-      displaySecretKey: getDisplaySecretKey(testApiKeySecret),
+      displaySecretKey: redactApiKey(testApiKeySecret),
       note: "Test key",
       createdAt: new Date().toISOString(),
       lastUsedAt: null,
@@ -378,7 +373,7 @@ describe("Usage Threshold Cache Invalidation", () => {
         id: testApiKeyId2,
         publicKey: testApiKeyPublic2,
         hashedSecretKey: await hashSecretKey(testApiKeySecret2),
-        displaySecretKey: getDisplaySecretKey(testApiKeySecret2),
+        displaySecretKey: redactApiKey(testApiKeySecret2),
         projectId: testProjectId,
         note: "Test key 2",
       },
@@ -403,7 +398,7 @@ describe("Usage Threshold Cache Invalidation", () => {
       publicKey: testApiKeyPublic,
       hashedSecretKey: await hashSecretKey(testApiKeySecret),
       fastHashedSecretKey: fastHashedKey1,
-      displaySecretKey: getDisplaySecretKey(testApiKeySecret),
+      displaySecretKey: redactApiKey(testApiKeySecret),
       note: "Test key 1",
       createdAt: new Date().toISOString(),
       lastUsedAt: null,
@@ -421,7 +416,7 @@ describe("Usage Threshold Cache Invalidation", () => {
       publicKey: testApiKeyPublic2,
       hashedSecretKey: await hashSecretKey(testApiKeySecret2),
       fastHashedSecretKey: fastHashedKey2,
-      displaySecretKey: getDisplaySecretKey(testApiKeySecret2),
+      displaySecretKey: redactApiKey(testApiKeySecret2),
       note: "Test key 2",
       createdAt: new Date().toISOString(),
       lastUsedAt: null,

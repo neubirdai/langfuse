@@ -5,6 +5,7 @@ import type { Session } from "next-auth";
 
 import { GATEWAY_BUDGET_STATUSES } from "@/src/features/ai-gateway/constants/gatewayBudgetStatuses";
 import { GATEWAY_GROUPS_ENTITLEMENT } from "@/src/features/ai-gateway/constants/gatewayGroupsEntitlement";
+import { GATEWAY_GROUP_SPEND_DIMENSION } from "@/src/features/ai-gateway/constants/gatewayGroupSpendDimension";
 import { GATEWAY_MODEL_PRICES_BATCH_LIMIT } from "@/src/features/ai-gateway/constants/gatewayModelPrices";
 import {
   hasEntitlement,
@@ -28,7 +29,6 @@ import {
   GatewayProvider,
   GatewaySpendLimitInterval,
 } from "@langfuse/shared/src/db";
-import { redis } from "@langfuse/shared/src/server";
 import { ForbiddenError, InvalidRequestError, orderBy } from "@langfuse/shared";
 import {
   MAX_TIME_SERIES_BREAKDOWN_VALUES,
@@ -56,6 +56,7 @@ import {
 } from "./gatewayAccess";
 import { gatewayGuardrailRouter } from "./guardrails/gatewayGuardrailRouter";
 import { gatewayModelAccessPolicyRouter } from "./modelAccess/gatewayModelAccessPolicyRouter";
+import { gatewayVirtualModelRouter } from "./virtualModels/gatewayVirtualModelRouter";
 import {
   GATEWAY_SPEND_BUDGET_ALERT_THRESHOLDS,
   type GatewaySpendBudgetAlertThreshold,
@@ -206,6 +207,22 @@ function assertCanUseEntityFilters(
   }
 }
 
+function queryUsesGroupDimension(query: {
+  filters: { column: string }[];
+  dimensions?: { field: string }[];
+  orderBy?: { field: string }[] | null;
+  entityDimension?: { field: string } | null;
+}) {
+  return (
+    query.filters.some((f) => f.column === GATEWAY_GROUP_SPEND_DIMENSION) ||
+    (query.dimensions?.some((d) => d.field === GATEWAY_GROUP_SPEND_DIMENSION) ??
+      false) ||
+    (query.orderBy?.some((o) => o.field === GATEWAY_GROUP_SPEND_DIMENSION) ??
+      false) ||
+    query.entityDimension?.field === GATEWAY_GROUP_SPEND_DIMENSION
+  );
+}
+
 function hasGroupsEntitlement(session: AuthedSession, orgId: string) {
   return Boolean(
     hasEntitlement({
@@ -237,6 +254,7 @@ function requireGroupScopeEntitlement(
 export const aiGatewayRouter = createTRPCRouter({
   guardrails: gatewayGuardrailRouter,
   modelAccessPolicies: gatewayModelAccessPolicyRouter,
+  virtualModels: gatewayVirtualModelRouter,
   getConfig: protectedOrganizationProcedure
     .input(organizationInput)
     .query(async ({ input, ctx }) => {
@@ -263,7 +281,7 @@ export const aiGatewayRouter = createTRPCRouter({
       return new GatewayConfigService(ctx.prisma).getSetupStatus(input.orgId);
     }),
 
-  /** Names for the API key and user IDs that gateway analytics break down by. */
+  /** Names for the API key, user, and group IDs that gateway analytics filter or break down by. */
   getAnalyticsLabels: protectedOrganizationProcedure
     .input(organizationInput)
     .query(async ({ input, ctx }) => {
@@ -275,6 +293,7 @@ export const aiGatewayRouter = createTRPCRouter({
       return new GatewayAnalyticsLabelsRepository(ctx.prisma).getLabels({
         organizationId: input.orgId,
         usageScope,
+        includeGroups: hasGroupsEntitlement(ctx.session, input.orgId),
       });
     }),
 
@@ -287,6 +306,11 @@ export const aiGatewayRouter = createTRPCRouter({
         session: ctx.session,
         orgId: input.orgId,
       });
+      if (queryUsesGroupDimension(input.query)) {
+        assertCanUseEntityFilters(ctx.session, input.orgId, usageScope, {
+          groupIds: [GATEWAY_GROUP_SPEND_DIMENSION],
+        });
+      }
       return new GatewayAnalyticsService(
         new GatewayConfigService(ctx.prisma),
         ctx.prisma,
@@ -776,7 +800,7 @@ export const aiGatewayRouter = createTRPCRouter({
         orgId: input.orgId,
       });
       assertCanUseEntityFilters(ctx.session, input.orgId, usageScope, input);
-      return new GatewayApiKeyService(ctx.prisma, redis).list({
+      return new GatewayApiKeyService(ctx.prisma).list({
         organizationId: input.orgId,
         ownerUserId: getKeyOwnerFilter(usageScope),
         searchQuery: input.searchQuery,
@@ -801,7 +825,7 @@ export const aiGatewayRouter = createTRPCRouter({
         session: ctx.session,
         orgId: input.orgId,
       });
-      return new GatewayApiKeyService(ctx.prisma, redis).getLastUsed({
+      return new GatewayApiKeyService(ctx.prisma).getLastUsed({
         organizationId: input.orgId,
         ownerUserId: getKeyOwnerFilter(usageScope),
         apiKeyIds: input.apiKeyIds,
@@ -1117,7 +1141,7 @@ export const aiGatewayRouter = createTRPCRouter({
       if (input.spendLimit) {
         await spendLimits.requireAvailable(input.orgId);
       }
-      const apiKeys = new GatewayApiKeyService(ctx.prisma, redis);
+      const apiKeys = new GatewayApiKeyService(ctx.prisma);
       const key = await apiKeys.create({
         organizationId: input.orgId,
         name: input.name,
@@ -1180,7 +1204,7 @@ export const aiGatewayRouter = createTRPCRouter({
               limit: input.spendLimit,
               session: ctx.session,
             });
-      const updated = await new GatewayApiKeyService(ctx.prisma, redis).update({
+      const updated = await new GatewayApiKeyService(ctx.prisma).update({
         organizationId: input.orgId,
         ownerUserId: getKeyOwnerFilter(usageScope),
         apiKeyId: input.id,
@@ -1202,7 +1226,7 @@ export const aiGatewayRouter = createTRPCRouter({
         session: ctx.session,
         orgId: input.orgId,
       });
-      await new GatewayApiKeyService(ctx.prisma, redis).revoke({
+      await new GatewayApiKeyService(ctx.prisma).revoke({
         organizationId: input.orgId,
         ownerUserId: getKeyOwnerFilter(usageScope),
         apiKeyId: input.id,

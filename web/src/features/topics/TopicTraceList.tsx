@@ -1,4 +1,5 @@
 /* eslint-disable react/no-unstable-nested-components */
+import { shareLabel } from "./topic-value-display";
 import {
   type PointerEvent,
   type ComponentProps,
@@ -20,6 +21,7 @@ import { TopicTraceLoadMore } from "./TopicTraceLoadMore";
 import { type LangfuseColumnDef } from "@/src/components/table/types";
 import { type DataTablePeekViewProps } from "@/src/components/table/peek";
 import { Button } from "@/src/components/design-system/Button/Button";
+import { Badge } from "@/src/components/design-system/Badge/Badge";
 import { cn } from "@/src/utils/tailwind";
 import { useReadPath } from "@/src/features/events/hooks/useReadPath";
 import {
@@ -80,13 +82,15 @@ export function TopicTraceList({
   title,
   description,
   swatchColor,
+  titleBadge,
   traces,
   rowHeightKey = "topicTraces",
   totalCount,
+  shareOf,
+  matchCount,
   tracingTopic,
   peekView,
   tracePanelRef,
-  divider,
   search,
   topicColors,
   emptyMessage = "No trace summaries.",
@@ -131,12 +135,14 @@ export function TopicTraceList({
   const titleTooltip = useTruncatedTitle(title, "truncate");
   const descriptionTooltip = useTruncatedTitle(description ?? "", "line-clamp");
   const { isV4 } = useReadPath();
+  const traceSource = useContext(FacetTraceSource);
   // Analysis snapshots have their own topics, which the tracing filter can't match.
-  const isAnalysis = Boolean(useContext(FacetTraceSource)?.analysisId);
+  const isAnalysis = Boolean(traceSource?.analysisId);
   const tracingHref = topicTracesHref(
     projectId,
     isV4,
     isAnalysis ? undefined : tracingTopic,
+    traceSource?.defaultToRootObservations,
   );
   const columns: LangfuseColumnDef<FacetRow>[] = [
     {
@@ -236,11 +242,7 @@ export function TopicTraceList({
       aria-label="Topic traces"
       ref={tracePanelRef}
       onScrollCapture={onScrollCapture}
-      className={cn(
-        "flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden",
-        divider === "side" && "border-t lg:border-t-0 lg:border-l",
-        !divider && "rounded-md border",
-      )}
+      className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
     >
       {search && <TopicsTraceToolbar {...search} divider={false} />}
       <div className="flex shrink-0 flex-col gap-1 px-4 py-3">
@@ -262,10 +264,29 @@ export function TopicTraceList({
                 {title}
               </span>
             </h3>
-            {totalCount !== null && (
-              <span className="text-muted-foreground shrink-0 font-mono text-xs">
-                · {traceCountLabel(totalCount)}
+            {titleBadge && (
+              <span className="flex self-center">
+                <Badge
+                  text={titleBadge.text}
+                  color={titleBadge.color}
+                  size="sm"
+                />
               </span>
+            )}
+            {matchCount ? (
+              <span
+                className="text-muted-foreground shrink-0 font-mono text-xs"
+                title="Counted on the map's traces"
+              >
+                · {matchCount.matched.toLocaleString()} of{" "}
+                {traceCountLabel(matchCount.mapped)} match
+              </span>
+            ) : (
+              totalCount !== null && (
+                <span className="text-muted-foreground shrink-0 font-mono text-xs">
+                  · {countLabel(totalCount, shareOf)}
+                </span>
+              )
             )}
           </div>
           <div className="flex shrink-0 items-center gap-1">
@@ -335,17 +356,24 @@ type TopicTraceListProps = {
   title: string;
   description?: string;
   swatchColor?: string;
+  /** The selected topic's group, e.g. its label. */
+  titleBadge?: {
+    text: string;
+    color: ComponentProps<typeof Badge>["color"];
+  };
   traces: TopicTracesResult;
   /** Each view keeps its own row height: the list sits beside the map in Scatter, full width elsewhere. */
   rowHeightKey?: string;
   /** Count of the listed traces; null when only the loaded rows are known. */
   totalCount: number | null;
+  /** All traces on the map; given, the count also shows as its share. */
+  shareOf?: number;
+  /** While filters are on, how many of the map's traces in this list match. */
+  matchCount?: { matched: number; mapped: number };
   /** Topic filters for the listed traces; Open in Tracing is hidden without them. */
   tracingTopic?: TopicTracingTarget;
   peekView: DataTablePeekViewProps;
   tracePanelRef?: (element: HTMLElement | null) => void;
-  /** `none` when the parent draws the divider, e.g. a resize handle. */
-  divider?: "side" | "none";
   /** Search and filters above the header. */
   search?: Omit<ComponentProps<typeof TopicsTraceToolbar>, "divider">;
   /** Shown when the list is empty, e.g. for a search that matches nothing. */
@@ -353,6 +381,11 @@ type TopicTraceListProps = {
   /** Adds a Topic column, colored per topic ID. */
   topicColors?: ReadonlyMap<string, string>;
 };
+
+function countLabel(count: number, shareOf: number | undefined) {
+  const traces = traceCountLabel(count);
+  return shareOf ? `${shareLabel(count, shareOf)} · ${traces}` : traces;
+}
 
 function traceCountLabel(count: number) {
   return `${count.toLocaleString()} traces`;

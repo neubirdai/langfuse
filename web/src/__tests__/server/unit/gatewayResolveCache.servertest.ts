@@ -20,6 +20,7 @@ const context: CachedResolveContext = {
   apiKeyName: "CI key",
   userName: "Alice",
   userEmail: "alice@example.com",
+  userGroups: [],
   keyMetadata: {},
   keyAllowedModels: null,
   modelAccessPolicies: null,
@@ -88,6 +89,7 @@ describe("GatewayResolveCache", () => {
       expect.any(String),
       "PXAT",
       new Date("2026-10-09T15:00:10.000Z").getTime(),
+      "NX",
     );
     expect(redis.expire).toHaveBeenCalledWith(expect.any(String), 600);
   });
@@ -148,6 +150,7 @@ describe("GatewayResolveCache", () => {
       apiKeyName: null,
       userName: null,
       userEmail: null,
+      userGroups: [],
     });
   });
 
