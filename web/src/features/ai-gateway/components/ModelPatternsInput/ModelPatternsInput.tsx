@@ -1,5 +1,11 @@
 import { useMemo, useState, type Ref } from "react";
-import { Box, Hash, LayoutGrid, type IconComponent } from "@langfuse/icons";
+import {
+  Box,
+  Hash,
+  LayoutGrid,
+  Split,
+  type IconComponent,
+} from "@langfuse/icons";
 
 import {
   AsyncAutocompleteInput,
@@ -167,7 +173,6 @@ export function ModelPatternsInput({
           : undefined
       }
       onEditItem={handleEditItem}
-      clearLabel="Clear models"
       onBlur={handleBlur}
       inputRef={inputRef}
     />
@@ -177,10 +182,19 @@ export function ModelPatternsInput({
 function toSuggestionIcon(
   suggestion: GatewayModelPatternSuggestion,
 ): IconComponent {
-  if (suggestion.kind === "model") return providerIcons[suggestion.provider];
-  if (suggestion.kind === "connection") return Box;
-  if (suggestion.kind === "typed-pattern") return Hash;
-  return LayoutGrid;
+  switch (suggestion.kind) {
+    case "model":
+      return providerIcons[suggestion.provider];
+    case "connection":
+      return Box;
+    case "virtual-model":
+      return Split;
+    case "pattern":
+    case "typed-pattern":
+      return Hash;
+    case "all-models":
+      return LayoutGrid;
+  }
 }
 
 function isSuggestionChecked(

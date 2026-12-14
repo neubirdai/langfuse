@@ -1,17 +1,17 @@
 "use client";
 
+import { clsx } from "clsx";
 import * as React from "react";
 import * as PopoverPrimitive from "@radix-ui/react-popover";
 import { Command as CommandPrimitive } from "cmdk";
 import { Tag, TagShell } from "@/src/components/design-system/Tag/Tag";
-import { cn } from "@/src/utils/tailwind";
 
 import { useLayerContainer } from "@/src/context/LayerContext/useLayerContainer.pure";
 import { stopScrollPropagation } from "@/src/hooks/stopScrollPropagation";
-import { InputDropdown } from "../internal/InputDropdown/InputDropdown";
+import { InputDropdown } from "../../internal/InputDropdown/InputDropdown";
 import { SelectControl } from "../internal/SelectControl/SelectControl";
 import { OverflowList } from "@/src/components/design-system/OverflowList/OverflowList";
-import { type SelectDropdown } from "../internal/SelectDropdown/SelectDropdown";
+import { type SelectDropdown } from "../../internal/SelectDropdown/SelectDropdown";
 
 export type MultiSelectTagOption<V> = {
   value: V;
@@ -268,7 +268,10 @@ export function ControlledMultiSelectTagInput<V extends string>({
               >
                 <div
                   data-tags-container
-                  className={cn("min-w-0 flex-1", noCapture && "ph-no-capture")}
+                  className={clsx(
+                    "min-w-0 flex-1",
+                    noCapture && "ph-no-capture",
+                  )}
                 >
                   {selectedOptions.length === 0 ? (
                     <span
@@ -289,9 +292,9 @@ export function ControlledMultiSelectTagInput<V extends string>({
                       renderItem={(option, { getItemProps }) => (
                         <span
                           {...getItemProps({
-                            className: cn(
-                              "max-w-full min-w-10 shrink",
-                              sizing === "compact" && "max-w-28",
+                            className: clsx(
+                              "min-w-10 shrink",
+                              sizing === "compact" ? "max-w-28" : "max-w-full",
                             ),
                           })}
                           data-value={option.value}

@@ -79,7 +79,7 @@ import {
   GatewayResolveService,
 } from "@/src/features/ai-gateway/server/resolve/resolveService";
 import {
-  invalidateGatewayResolveCacheForApiKey,
+  GatewayResolveCache,
   invalidateGatewayResolveCacheForOrganization,
 } from "@/src/features/ai-gateway/server/resolve/gatewayResolveCache";
 import { GatewayModelsService } from "@/src/features/ai-gateway/server/provider/models/gatewayModelsService";
@@ -834,8 +834,12 @@ describe("AI gateway control plane", () => {
   it("requires an ingestion project unless ingestion mode is NONE on self-hosted", async () => {
     const { caller, org } = await prepare();
     const originalCloudRegion = env.NEXT_PUBLIC_LANGFUSE_CLOUD_REGION;
+    const originalDeployed = env.LANGFUSE_AI_GATEWAY_DEPLOYED;
     try {
-      Object.assign(env, { NEXT_PUBLIC_LANGFUSE_CLOUD_REGION: undefined });
+      Object.assign(env, {
+        NEXT_PUBLIC_LANGFUSE_CLOUD_REGION: undefined,
+        LANGFUSE_AI_GATEWAY_DEPLOYED: "true",
+      });
       await expect(
         caller.aiGateway.updateConfig({
           orgId: org.id,
@@ -855,6 +859,7 @@ describe("AI gateway control plane", () => {
     } finally {
       Object.assign(env, {
         NEXT_PUBLIC_LANGFUSE_CLOUD_REGION: originalCloudRegion,
+        LANGFUSE_AI_GATEWAY_DEPLOYED: originalDeployed,
       });
     }
   });
@@ -1523,6 +1528,7 @@ describe("AI gateway control plane", () => {
           NEXT_PUBLIC_PREVIEW_PR_URL: env.NEXT_PUBLIC_PREVIEW_PR_URL,
           NEXT_PUBLIC_LANGFUSE_CLOUD_REGION:
             env.NEXT_PUBLIC_LANGFUSE_CLOUD_REGION,
+          LANGFUSE_AI_GATEWAY_DEPLOYED: env.LANGFUSE_AI_GATEWAY_DEPLOYED,
         },
         sharedCloudRegion: sharedEnv.NEXT_PUBLIC_LANGFUSE_CLOUD_REGION,
       };
@@ -1557,6 +1563,7 @@ describe("AI gateway control plane", () => {
         Object.assign(env, {
           NEXT_PUBLIC_LANGFUSE_CLOUD_REGION: undefined,
           NEXT_PUBLIC_PREVIEW_PR_URL: undefined,
+          LANGFUSE_AI_GATEWAY_DEPLOYED: "true",
         });
         const proxied = await caller.aiGateway.createConnection({
           orgId: org.id,
@@ -4923,8 +4930,12 @@ describe("AI gateway control plane", () => {
     });
 
     const originalCloudRegion = env.NEXT_PUBLIC_LANGFUSE_CLOUD_REGION;
+    const originalDeployed = env.LANGFUSE_AI_GATEWAY_DEPLOYED;
     try {
-      Object.assign(env, { NEXT_PUBLIC_LANGFUSE_CLOUD_REGION: undefined });
+      Object.assign(env, {
+        NEXT_PUBLIC_LANGFUSE_CLOUD_REGION: undefined,
+        LANGFUSE_AI_GATEWAY_DEPLOYED: "true",
+      });
       await caller.aiGateway.updateConfig({
         orgId: org.id,
         defaultIngestionProjectId: null,
@@ -4936,6 +4947,7 @@ describe("AI gateway control plane", () => {
     } finally {
       Object.assign(env, {
         NEXT_PUBLIC_LANGFUSE_CLOUD_REGION: originalCloudRegion,
+        LANGFUSE_AI_GATEWAY_DEPLOYED: originalDeployed,
       });
     }
   });
@@ -5634,6 +5646,7 @@ describe("AI gateway control plane", () => {
       ["   ", GATEWAY_CONNECTION_NAME_ERRORS.required],
       ["a".repeat(65), GATEWAY_CONNECTION_NAME_ERRORS.tooLong],
       ["FT", GATEWAY_CONNECTION_NAME_ERRORS.reserved],
+      ["ROUTE", GATEWAY_CONNECTION_NAME_ERRORS.reservedVirtualModel],
     ] as const) {
       await expect(
         caller.aiGateway.createConnection({
@@ -6223,24 +6236,19 @@ describe("AI gateway control plane", () => {
       });
     });
 
-    it("serves an out-of-band demotion from cache until the entry expires", async () => {
+    it("rejects a cached user-bound key as soon as its owner is demoted through the membership repository", async () => {
       const { caller, org, user } = await prepare();
       const key = await caller.aiGateway.createApiKey({
         orgId: org.id,
         name: "User key",
         metadata: {},
       });
-      const fastHashedSecretKey = createShaHash(key.secretKey, env.SALT);
       await expect(authenticateKey(key.secretKey)).resolves.toMatchObject({
         apiKeyId: key.id,
       });
+
       await setOwnerRole(org.id, user.id, Role.VIEWER);
 
-      // The resolve cache TTL bounds how long the cached grant survives.
-      await expect(authenticateKey(key.secretKey)).resolves.toMatchObject({
-        apiKeyId: key.id,
-      });
-      await invalidateGatewayResolveCacheForApiKey(fastHashedSecretKey);
       await expect(authenticateKey(key.secretKey)).rejects.toMatchObject(
         keyNotAllowed,
       );
@@ -6279,6 +6287,48 @@ describe("AI gateway control plane", () => {
       await expect(authenticateKey(key.secretKey)).rejects.toMatchObject(
         keyNotAllowed,
       );
+    });
+
+    it("rejects a cached user-bound key as soon as members.deleteMembership removes its owner", async () => {
+      expect(env.LANGFUSE_AI_GATEWAY_CACHE_RESOLVE_ENABLED).toBe("true");
+      const { caller, org, user } = await prepare();
+      const key = await caller.aiGateway.createApiKey({
+        orgId: org.id,
+        name: "User key",
+        metadata: {},
+      });
+      await expect(authenticateKey(key.secretKey)).resolves.toMatchObject({
+        apiKeyId: key.id,
+      });
+      const resolveCache = new GatewayResolveCache();
+      const cacheParams = {
+        fastHashedSecretKey: createShaHash(key.secretKey, env.SALT),
+        apiFormat: "openai.responses" as const,
+      };
+      const staleContext = await resolveCache.get(cacheParams);
+      expect(staleContext).toMatchObject({ apiKeyId: key.id });
+      const otherOwner = await prisma.user.create({
+        data: { email: `gateway-owner-${randomUUID()}@example.test` },
+      });
+      cleanupUsers.push(otherOwner.id);
+      await createOrgMembership(prisma, {
+        orgId: org.id,
+        userId: otherOwner.id,
+        role: Role.OWNER,
+      });
+      const membership = await prisma.organizationMembership.findUniqueOrThrow({
+        where: { orgId_userId: { orgId: org.id, userId: user.id } },
+      });
+
+      await caller.members.deleteMembership({
+        orgId: org.id,
+        orgMembershipId: membership.id,
+      });
+      await resolveCache.set({ ...cacheParams, context: staleContext! });
+
+      await expect(authenticateKey(key.secretKey)).rejects.toMatchObject({
+        status: 401,
+      });
     });
   });
 
@@ -6363,8 +6413,12 @@ describe("AI gateway control plane", () => {
   it("allows deleting the linked ingestion project while ingestion is NONE on self-hosted", async () => {
     const { caller, org, project } = await prepare();
     const originalCloudRegion = env.NEXT_PUBLIC_LANGFUSE_CLOUD_REGION;
+    const originalDeployed = env.LANGFUSE_AI_GATEWAY_DEPLOYED;
     try {
-      Object.assign(env, { NEXT_PUBLIC_LANGFUSE_CLOUD_REGION: undefined });
+      Object.assign(env, {
+        NEXT_PUBLIC_LANGFUSE_CLOUD_REGION: undefined,
+        LANGFUSE_AI_GATEWAY_DEPLOYED: "true",
+      });
       await caller.aiGateway.updateConfig({
         orgId: org.id,
         defaultIngestionProjectId: project.id,
@@ -6380,6 +6434,7 @@ describe("AI gateway control plane", () => {
     } finally {
       Object.assign(env, {
         NEXT_PUBLIC_LANGFUSE_CLOUD_REGION: originalCloudRegion,
+        LANGFUSE_AI_GATEWAY_DEPLOYED: originalDeployed,
       });
     }
     await expect(

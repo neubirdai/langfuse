@@ -382,6 +382,27 @@ describe("prompts trpc", () => {
     });
   });
 
+  describe("prompts.getProtectedLabels", () => {
+    it("lists the labels still enforced after a downgrade, and keeps adding gated", async () => {
+      const { project, caller } = await prepare();
+      const label = `protected-${v4().slice(0, 8)}`;
+      await prisma.promptProtectedLabels.create({
+        data: { projectId: project.id, label },
+      });
+
+      // The session's plan, Hobby, lacks protected labels.
+      await expect(
+        caller.prompts.getProtectedLabels({ projectId: project.id }),
+      ).resolves.toContain(label);
+      await expect(
+        caller.prompts.addProtectedLabel({
+          projectId: project.id,
+          label: `another-${v4().slice(0, 8)}`,
+        }),
+      ).rejects.toThrow();
+    });
+  });
+
   describe("prompts.allVersions", () => {
     it("returns comment counts for the requested prompt version page only", async () => {
       const { project, caller } = await prepare();
@@ -521,6 +542,21 @@ describe("prompts trpc", () => {
       expect(updatedPrompt2?.labels).toEqual(
         expect.arrayContaining(["production", "latest"]),
       );
+
+      const audit = await prisma.auditLog.findFirstOrThrow({
+        where: {
+          projectId: project.id,
+          resourceType: "prompt",
+          resourceId: prompt2.id,
+          action: "setLabel",
+        },
+      });
+      expect(JSON.parse(audit.before ?? "null")).toMatchObject({
+        labels: ["latest"],
+      });
+      expect(JSON.parse(audit.after ?? "null")).toMatchObject({
+        labels: ["production", "latest"],
+      });
 
       await waitForExpect(async () => {
         const executions = await prisma.automationExecution.findMany({
