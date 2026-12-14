@@ -291,7 +291,10 @@ jobs:
           )
 
           # Create the PR
+          # --repo is required: with an `upstream` remote present, gh pr create
+          # would otherwise target it
           PR_URL=$(gh pr create \
+            --repo "$GITHUB_REPOSITORY" \
             --title "Upgrade Langfuse to $TAG" \
             --body "$PR_BODY" \
             --base main \
@@ -383,12 +386,12 @@ jobs:
             echo "" >> $GITHUB_STEP_SUMMARY
             echo "**Option A: Manual review (no auto-merge):**" >> $GITHUB_STEP_SUMMARY
             echo "\`\`\`bash" >> $GITHUB_STEP_SUMMARY
-            echo "gh pr create --title \"Upgrade Langfuse to ${{ steps.set-tag.outputs.git_tag }}\" --base main --head ${{ steps.create-branch.outputs.branch_name }}" >> $GITHUB_STEP_SUMMARY
+            echo "gh pr create --repo ${{ github.repository }} --title \"Upgrade Langfuse to ${{ steps.set-tag.outputs.git_tag }}\" --base main --head ${{ steps.create-branch.outputs.branch_name }}" >> $GITHUB_STEP_SUMMARY
             echo "\`\`\`" >> $GITHUB_STEP_SUMMARY
             echo "" >> $GITHUB_STEP_SUMMARY
             echo "**Option B: With auto-merge enabled:**" >> $GITHUB_STEP_SUMMARY
             echo "\`\`\`bash" >> $GITHUB_STEP_SUMMARY
-            echo "gh pr create --title \"Upgrade Langfuse to ${{ steps.set-tag.outputs.git_tag }}\" --body \"[auto-merge]\" --base main --head ${{ steps.create-branch.outputs.branch_name }}" >> $GITHUB_STEP_SUMMARY
+            echo "gh pr create --repo ${{ github.repository }} --title \"Upgrade Langfuse to ${{ steps.set-tag.outputs.git_tag }}\" --body \"[auto-merge]\" --base main --head ${{ steps.create-branch.outputs.branch_name }}" >> $GITHUB_STEP_SUMMARY
             echo "\`\`\`" >> $GITHUB_STEP_SUMMARY
             echo "" >> $GITHUB_STEP_SUMMARY
             echo "---" >> $GITHUB_STEP_SUMMARY
