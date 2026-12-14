@@ -2,6 +2,8 @@ name: Close inactive issues
 on:
   workflow_dispatch:
 
+permissions: {}
+
 jobs:
   close-issues:
     runs-on: blacksmith-2vcpu-ubuntu-2404
