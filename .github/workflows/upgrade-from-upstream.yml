@@ -268,8 +268,6 @@ jobs:
           # upgrade PR automation. This token's owner must differ from the
           # owner of LANGFUSE_PR_PAT, which approves the PR
           GH_TOKEN: ${{ secrets.LANGFUSE_PR_CREATE_PAT }}
-          # With an `upstream` remote present, gh would otherwise target it
-          GH_REPO: ${{ github.repository }}
         run: |
           echo "::group::Creating Pull Request"
           TAG="${{ steps.set-tag.outputs.git_tag }}"
@@ -293,7 +291,10 @@ jobs:
           )
 
           # Create the PR
+          # --repo is required: with an `upstream` remote present, gh pr create
+          # would otherwise target it
           PR_URL=$(gh pr create \
+            --repo "$GITHUB_REPOSITORY" \
             --title "Upgrade Langfuse to $TAG" \
             --body "$PR_BODY" \
             --base main \
