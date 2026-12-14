@@ -11,6 +11,7 @@ import {
   deleteApiKeyFromDb,
   orgBoundApiKeyScopes,
 } from "@langfuse/shared/src/server/auth/apiKeys";
+import { getGatewayApiKeysLastUsedAtFromEvents } from "@langfuse/shared/src/server";
 import {
   OrganizationId,
   type OrganizationScope,
@@ -19,7 +20,6 @@ import {
 } from "@langfuse/shared/rbac";
 import type { Cluster, Redis } from "ioredis";
 
-import { env } from "@/src/env.mjs";
 import { auditLog } from "@/src/features/audit-logs/auditLog";
 import type { GatewayMetadata } from "@/src/features/ai-gateway/server/provider/registry";
 import type { OrgAuthedContext } from "@/src/server/api/trpc";
@@ -30,7 +30,6 @@ import { getEffectiveGatewayIngestionMode } from "@/src/features/ai-gateway/fns/
 import { GATEWAY_ROLE } from "@/src/features/ai-gateway/fns/separateGatewayApiKeys";
 import { GatewayConfigRepository } from "@/src/features/ai-gateway/server/config/gatewayConfigRepository";
 import { GatewayApiKeyRepository } from "./gatewayApiKeyRepository";
-import { getGatewayApiKeysLastUsedAt } from "./gatewayApiKeyLastUsedRepository";
 
 type GatewayApiKeyIssuedAs = "user" | "serviceAccount";
 
@@ -51,6 +50,8 @@ export class GatewayApiKeyService {
     organizationId: string;
     ownerUserId?: string;
     searchQuery?: string;
+    userIds?: string[];
+    groupIds?: string[];
     orderBy?: OrderByState;
     page: number;
     limit: number;
@@ -88,7 +89,7 @@ export class GatewayApiKeyService {
     );
     return {
       isTracked: true,
-      apiKeys: await getGatewayApiKeysLastUsedAt({
+      apiKeys: await getGatewayApiKeysLastUsedAtFromEvents({
         projectId: project.id,
         apiKeyIds,
         since,
@@ -248,19 +249,12 @@ export class GatewayApiKeyService {
   }
 }
 
-/**
- * Service-account keys survive membership changes, so only gateway managers may
- * issue them. Legacy public API auth ignores key roles and accepts a gateway key
- * as an organization admin key, so outside enforce they also need the right to
- * create organization API keys.
- */
+/** gatewayApiKeyCreatorScopes lists the scopes a creator needs: service-account keys survive membership changes, so only gateway managers may issue them. */
 export function gatewayApiKeyCreatorScopes(
   issuedAs: GatewayApiKeyIssuedAs,
 ): OrganizationScope[] {
   if (issuedAs === "user") return ["gateway:invoke"];
-  return env.API_AUTH_MIGRATION === "enforce"
-    ? ["gateway:manage"]
-    : ["gateway:manage", "organization:CRUD_apiKeys"];
+  return ["gateway:manage"];
 }
 
 /** assertCreatorCanInvokeGateway checks that the session grants every scope the key's issuer needs. */
