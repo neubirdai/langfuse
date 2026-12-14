@@ -265,8 +265,9 @@ jobs:
         id: create-pr
         env:
           # GITHUB_TOKEN is refused here, and PRs it opens do not trigger the
-          # upgrade PR automation
-          GH_TOKEN: ${{ secrets.LANGFUSE_PR_PAT }}
+          # upgrade PR automation. This token's owner must differ from the
+          # owner of LANGFUSE_PR_PAT, which approves the PR
+          GH_TOKEN: ${{ secrets.LANGFUSE_PR_CREATE_PAT }}
         run: |
           echo "::group::Creating Pull Request"
           TAG="${{ steps.set-tag.outputs.git_tag }}"
