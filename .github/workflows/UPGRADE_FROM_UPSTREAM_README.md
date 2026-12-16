@@ -7,8 +7,8 @@ This document explains all scenarios handled by the automated upstream upgrade w
 > and pushed from the private `neubirdai/raven-infra` repository by "Langfuse - Image Build"
 > (`.github/workflows/langfuse-image-build.yml`), from this repository's `main`.
 > When "Langfuse - Weekly Upgrade Check" there started the upgrade, it builds the images
-> once the PR has merged, unless the merge hit a conflict: it stops there, so re-run
-> it after the hand merge. For any other upgrade (a branch or PR made by hand),
+> once the PR has merged, unless it stopped first (on a merge conflict, a failed fork
+> run, or a PR not merged within 30 minutes): then re-run it once the PR is merged. For any other upgrade (a branch or PR made by hand),
 > build by hand:
 >
 > ```bash
@@ -1004,8 +1004,9 @@ gh workflow run langfuse-image-build.yml --repo neubirdai/raven-infra -f ref=mai
 
 Images are not built in this repository. "Langfuse - Weekly Upgrade Check" in
 neubirdai/raven-infra builds them only for an upgrade it started itself, and only
-once this repository's main has reached the new version. After a merge conflict
-it has stopped, so it builds nothing until that run is re-run.
+once this repository's main has reached the new version. If it stopped first (on a
+merge conflict, a failed fork run, or a PR not merged within 30 minutes), it builds
+nothing until that run is re-run.
 
 **User Actions:**
 
