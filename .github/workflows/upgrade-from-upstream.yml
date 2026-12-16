@@ -425,7 +425,7 @@ jobs:
               echo "   - \`auto-merge: enabled\`" >> $GITHUB_STEP_SUMMARY
               echo "   - \`auto-merge: true\`" >> $GITHUB_STEP_SUMMARY
               echo "" >> $GITHUB_STEP_SUMMARY
-              echo "**Or proceed with manual merge.** After merge, the images are built in neubirdai/raven-infra (the weekly check does it; by hand:)" >> $GITHUB_STEP_SUMMARY
+              echo "**Or proceed with manual merge.** After merge, the images are built in neubirdai/raven-infra: by its weekly check if it started this upgrade, otherwise by hand:" >> $GITHUB_STEP_SUMMARY
               echo "\`\`\`bash" >> $GITHUB_STEP_SUMMARY
               echo "gh workflow run langfuse-image-build.yml --repo neubirdai/raven-infra -f ref=main" >> $GITHUB_STEP_SUMMARY
               echo "\`\`\`" >> $GITHUB_STEP_SUMMARY

@@ -6,7 +6,9 @@ This document explains all scenarios handled by the automated upstream upgrade w
 > credentials. `neubirdai/langfuse-web` and `neubirdai/langfuse-worker` are built
 > and pushed from the private `neubirdai/raven-infra` repository by "Langfuse - Image Build"
 > (`.github/workflows/langfuse-image-build.yml`), from this repository's `main`.
-> The weekly check there calls it once an upgrade PR has merged. To build by hand:
+> When "Langfuse - Weekly Upgrade Check" there started the upgrade, it builds the images
+> once the PR has merged. For any other upgrade (a branch or PR made by hand),
+> build by hand:
 >
 > ```bash
 > gh workflow run langfuse-image-build.yml --repo neubirdai/raven-infra -f ref=main
@@ -131,7 +133,7 @@ For situations where conflicts occur or manual intervention is required, follow 
    - ✅ PR Automation workflow activates
    - ✅ PR auto-approved
    - ✅ PR auto-merged
-   - ✅ Build workflow triggered automatically
+   - ✅ Images built by raven-infra if its weekly check started the upgrade; otherwise build by hand
 
 10. **Manual Next Steps** (if auto-merge NOT enabled)
 
@@ -211,7 +213,6 @@ The upgrade system consists of two complementary workflows:
 2. **PR Automation Workflow** (`upgrade-pr-automation.yml`)
    - Monitors all PRs from upgrade branches
    - Handles auto-approval and auto-merge
-   - Triggers build workflows
    - Works for both automatically-created and manually-created PRs
 
 ---
@@ -225,8 +226,6 @@ The upgrade system consists of two complementary workflows:
 | `GITHUB_TOKEN`    | Default token         | Always (automatic) | Provided by GitHub Actions |
 | `LANGFUSE_PR_PAT` | Personal Access Token | Auto-merge enabled | `repo`, `workflow`         |
 | `LANGFUSE_PR_CREATE_PAT` | Personal Access Token | Clean-merge PR creation | Pull requests: write, Contents: read; owner must differ from `LANGFUSE_PR_PAT` |
-| `DOCKER_USERNAME` | Docker Hub username   | Build workflow     | -                          |
-| `DOCKER_PASSWORD` | Docker Hub token      | Build workflow     | -                          |
 
 ### Setting up LANGFUSE_PR_PAT
 
@@ -315,7 +314,7 @@ PR Automation Workflow (auto-triggered)
     ↓
 11. Auto-merge PR
     ↓
-12. Trigger build workflow with tag v2.75.2
+12. Build the images in raven-infra (by its weekly check, or by hand)
     ↓
 ✅ COMPLETE - Fully automated
 ```
@@ -336,7 +335,7 @@ gh workflow run upgrade-from-upstream.yml \
 - ✅ PR created automatically
 - ✅ PR approved automatically
 - ✅ PR merged automatically
-- ✅ Build workflow triggered automatically
+- ✅ Images built by raven-infra if its weekly check started the upgrade; otherwise build by hand
 - ⏱️ Total time: ~2-3 minutes
 
 **Workflow Summary Shows:**
@@ -345,7 +344,7 @@ gh workflow run upgrade-from-upstream.yml \
 Status: ✅ Success - PR Created
 PR: https://github.com/your-org/langfuse/pull/123
 🤖 PR Automation: Auto-merge is enabled
-The PR Automation workflow will handle approval, merge, and build trigger automatically.
+The PR Automation workflow will handle approval and merge; neubirdai/raven-infra builds the images.
 ```
 
 ---
@@ -479,7 +478,7 @@ PR Automation Workflow (auto-triggered)
     ↓
 9. Auto-merge PR
     ↓
-10. Trigger build workflow
+10. Build the images in raven-infra
     ↓
 ✅ COMPLETE - Automation resumed
 ```
@@ -566,7 +565,7 @@ Upstream changes merged from tag v2.75.2.
 10. **Wait for automation:**
  - PR Automation workflow will activate
  - PR will be auto-approved and merged
- - Build workflow will be triggered automatically
+ - Images are built by raven-infra (its weekly check, or by hand)
 
 **Expected Outcome:**
 - ✅ Clean branch created and pushed
@@ -575,7 +574,7 @@ Upstream changes merged from tag v2.75.2.
 - ✅ PR created manually with auto-merge marker
 - ✅ PR approved automatically
 - ✅ PR merged automatically
-- ✅ Build workflow triggered automatically
+- ✅ Images built by raven-infra if its weekly check started the upgrade; otherwise build by hand
 
 **Workflow Summary Shows:**
 ```
@@ -608,7 +607,7 @@ packages/shared/src/config.ts
 7. Push: git push origin <branch>
 8. Create PR with [auto-merge]
 
-💡 Pro Tip: Add [auto-merge] to enable automatic merge + build!
+💡 Pro Tip: Add [auto-merge] to enable automatic merge!
 🤖 Automation Ready: PR Automation will activate!
 
 ```
@@ -873,7 +872,6 @@ weekly-upgrade-langfuse-<TAG>-YYYY-MM-DD-<timestamp>
 - ❌ Cannot extract git tag from branch name
 - 🤖 Posts error comment to PR
 - ❌ Auto-merge skipped
-- ❌ Build trigger skipped
 
 **PR Comment Shows:**
 
@@ -888,13 +886,12 @@ weekly-upgrade-langfuse-<TAG>-YYYY-MM-DD-<timestamp>
 
 What This Means:
 - ❌ Auto-merge cannot proceed
-- ❌ Build workflow cannot be triggered automatically
 - 👤 Manual intervention required
 
 Manual Steps:
 1. Review and approve this PR manually
 2. Merge the PR
-3. Manually trigger build workflow with correct tag
+3. Build the images in raven-infra
 ```
 
 **User Must:**
@@ -1002,22 +999,19 @@ gh pr merge <PR-NUMBER> --merge --admin
 gh workflow run langfuse-image-build.yml --repo neubirdai/raven-infra -f ref=main
 ```
 
-#### 8.5 Build Workflow Trigger Failure
+#### 8.5 Images Not Built
 
-**Possible Causes:**
-
-- Token permission issues
-- Build workflow file missing/renamed
-- Workflow disabled
+Images are not built in this repository. "Langfuse - Weekly Upgrade Check" in
+neubirdai/raven-infra builds them only for an upgrade it started itself, and only
+once this repository's main has reached the new version.
 
 **User Actions:**
 
 ```bash
-# Manually trigger build workflow
+# Build from main in raven-infra
 gh workflow run langfuse-image-build.yml --repo neubirdai/raven-infra -f ref=main
 
-# Or trigger via GitHub UI:
-# Actions → Build Push Neubirdai → Run workflow → Enter git_tag
+# Or in the GitHub UI: neubirdai/raven-infra → Actions → "Langfuse - Image Build" → Run workflow
 ```
 
 ---
@@ -1125,8 +1119,9 @@ gh run list --workflow=upgrade-pr-automation.yml
 
 1. Was PR actually merged?
 2. Images are not built in this repository. The weekly check in neubirdai/raven-infra
-   ("Langfuse - Weekly Upgrade Check") builds them once main reaches the new version;
-   check its run, or build by hand with "Langfuse - Image Build" in raven-infra.
+   ("Langfuse - Weekly Upgrade Check") builds them only for an upgrade it started,
+   once main reaches the new version; check its run, or build by hand with
+   "Langfuse - Image Build" in raven-infra.
 
 **Manual trigger:**
 
@@ -1203,7 +1198,7 @@ gh workflow run upgrade-from-upstream.yml \
   -f auto_merge=false
 ```
 
-**Then:** Review, approve, merge PR, trigger build manually
+**Then:** Review, approve, merge PR, build the images in raven-infra
 
 ### After Conflict Resolution
 
@@ -1215,7 +1210,7 @@ gh workflow run upgrade-from-upstream.yml \
 gh pr create --title "Upgrade Langfuse to v2.75.2" --body "[auto-merge]" --base main --head <branch-name>
 ```
 
-**Result:** Automation resumes, PR auto-merged, build triggered
+**Result:** Automation resumes, PR auto-merged; build the images in raven-infra unless its weekly check started the upgrade
 
 **📖 For detailed conflict resolution steps, see [Manual Upgrade Process](#manual-upgrade-process) at the top.**
 

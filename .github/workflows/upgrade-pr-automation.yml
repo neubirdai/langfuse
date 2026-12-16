@@ -157,12 +157,13 @@ jobs:
           $( if [ "${{ steps.check-auto-merge.outputs.auto_merge }}" = "true" ]; then
             echo "✅ **Auto-merge is enabled** - This PR will be automatically approved and merged when all checks pass."
             echo ""
-            echo "🚀 **After merge**: neubirdai/raven-infra builds the images from main (Langfuse - Weekly Upgrade Check)"
+            echo "🚀 **After merge**: if neubirdai/raven-infra's weekly check started this upgrade, it builds the images from main. Otherwise build them:"
+            echo "\`gh workflow run langfuse-image-build.yml --repo neubirdai/raven-infra -f ref=main\`"
           else
             echo "👤 **Manual review required** - This PR needs manual approval and merge."
             echo ""
             echo "### After you merge this PR:"
-            echo "Images are built from main in neubirdai/raven-infra. The weekly check does it; to build by hand:"
+            echo "Images are built from main in neubirdai/raven-infra. Its weekly check builds only the upgrades it started; otherwise build by hand:"
             echo "\`\`\`bash"
             echo "gh workflow run langfuse-image-build.yml --repo neubirdai/raven-infra -f ref=main"
             echo "\`\`\`"
@@ -288,7 +289,8 @@ jobs:
           **Images:** built from main by neubirdai/raven-infra (not in this repository)
 
           ### Next Steps:
-          1. ⏳ "Langfuse - Weekly Upgrade Check" in neubirdai/raven-infra builds the images
+          1. ⏳ Images are built in neubirdai/raven-infra: by "Langfuse - Weekly Upgrade Check" if it started this upgrade, otherwise by hand:
+             \`gh workflow run langfuse-image-build.yml --repo neubirdai/raven-infra -f ref=main\`
           2. 📦 Images will be tagged as:
              - \`neubirdai/langfuse-web:$TAG\`
              - \`neubirdai/langfuse-web:latest\`
