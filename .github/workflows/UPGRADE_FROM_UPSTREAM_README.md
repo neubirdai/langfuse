@@ -133,7 +133,7 @@ For situations where conflicts occur or manual intervention is required, follow 
    - ✅ PR Automation workflow activates
    - ✅ PR auto-approved
    - ✅ PR auto-merged
-   - ✅ Images built by raven-infra if its weekly check started the upgrade; otherwise build by hand
+   - 👤 Build the images by hand, or re-run the raven-infra weekly check: it stopped at the conflict
 
 10. **Manual Next Steps** (if auto-merge NOT enabled)
 
@@ -314,12 +314,12 @@ PR Automation Workflow (auto-triggered)
     ↓
 11. Auto-merge PR
     ↓
-12. Build the images in raven-infra (by its weekly check, or by hand)
+12. Build the images in raven-infra by hand (nothing builds a hand-started upgrade)
     ↓
-✅ COMPLETE - Fully automated
+✅ COMPLETE - merge automated, images built by hand
 ```
 
-**User Actions Required:** ❌ **NONE**
+**User Actions Required:** 👤 Build the images once the PR is merged: `gh workflow run langfuse-image-build.yml --repo neubirdai/raven-infra -f ref=main`
 
 **Command to Trigger:**
 
@@ -335,7 +335,7 @@ gh workflow run upgrade-from-upstream.yml \
 - ✅ PR created automatically
 - ✅ PR approved automatically
 - ✅ PR merged automatically
-- ✅ Images built by raven-infra if its weekly check started the upgrade; otherwise build by hand
+- 👤 Build the images by hand once merged: `gh workflow run langfuse-image-build.yml --repo neubirdai/raven-infra -f ref=main`
 - ⏱️ Total time: ~2-3 minutes
 
 **Workflow Summary Shows:**
@@ -565,7 +565,7 @@ Upstream changes merged from tag v2.75.2.
 10. **Wait for automation:**
  - PR Automation workflow will activate
  - PR will be auto-approved and merged
- - Images are built by raven-infra (its weekly check, or by hand)
+ - Then build the images by hand (`gh workflow run langfuse-image-build.yml --repo neubirdai/raven-infra -f ref=main`) or re-run the raven-infra weekly check: it stopped at the conflict
 
 **Expected Outcome:**
 - ✅ Clean branch created and pushed
@@ -574,7 +574,7 @@ Upstream changes merged from tag v2.75.2.
 - ✅ PR created manually with auto-merge marker
 - ✅ PR approved automatically
 - ✅ PR merged automatically
-- ✅ Images built by raven-infra if its weekly check started the upgrade; otherwise build by hand
+- 👤 Build the images by hand, or re-run the raven-infra weekly check: it stopped at the conflict
 
 **Workflow Summary Shows:**
 ```
@@ -1188,7 +1188,7 @@ gh workflow run upgrade-from-upstream.yml \
   -f auto_merge=true
 ```
 
-**Result:** Everything happens automatically, ~2-3 minutes
+**Result:** The merge PR is created, approved and merged automatically (~2-3 minutes); then build the images: `gh workflow run langfuse-image-build.yml --repo neubirdai/raven-infra -f ref=main`
 
 ### Manual Review Upgrade (No Conflicts)
 
@@ -1210,7 +1210,7 @@ gh workflow run upgrade-from-upstream.yml \
 gh pr create --title "Upgrade Langfuse to v2.75.2" --body "[auto-merge]" --base main --head <branch-name>
 ```
 
-**Result:** Automation resumes, PR auto-merged; build the images in raven-infra unless its weekly check started the upgrade
+**Result:** Automation resumes and the PR is auto-merged; then build the images by hand or re-run the raven-infra weekly check (it stopped at the conflict)
 
 **📖 For detailed conflict resolution steps, see [Manual Upgrade Process](#manual-upgrade-process) at the top.**
 
