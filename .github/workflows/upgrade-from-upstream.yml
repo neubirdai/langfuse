@@ -416,7 +416,7 @@ jobs:
             echo "" >> $GITHUB_STEP_SUMMARY
             if [ "${{ steps.set-tag.outputs.auto_merge }}" = "true" ]; then
               echo "🤖 **PR Automation**: Auto-merge is enabled" >> $GITHUB_STEP_SUMMARY
-              echo "The PR Automation workflow will handle approval, merge, and build trigger automatically." >> $GITHUB_STEP_SUMMARY
+              echo "The PR Automation workflow will handle approval and merge; neubirdai/raven-infra builds the images." >> $GITHUB_STEP_SUMMARY
             else
               echo "👀 **Manual Review Required**" >> $GITHUB_STEP_SUMMARY
               echo "" >> $GITHUB_STEP_SUMMARY
@@ -425,9 +425,9 @@ jobs:
               echo "   - \`auto-merge: enabled\`" >> $GITHUB_STEP_SUMMARY
               echo "   - \`auto-merge: true\`" >> $GITHUB_STEP_SUMMARY
               echo "" >> $GITHUB_STEP_SUMMARY
-              echo "**Or proceed with manual merge.** After merge, trigger the build workflow:" >> $GITHUB_STEP_SUMMARY
+              echo "**Or proceed with manual merge.** After merge, the images are built in neubirdai/raven-infra: by its weekly check if it started this upgrade, otherwise by hand:" >> $GITHUB_STEP_SUMMARY
               echo "\`\`\`bash" >> $GITHUB_STEP_SUMMARY
-              echo "gh workflow run build-push-neubirdai.yml -f git_tag=\"${{ steps.set-tag.outputs.git_tag }}\"" >> $GITHUB_STEP_SUMMARY
+              echo "gh workflow run langfuse-image-build.yml --repo neubirdai/raven-infra -f ref=main" >> $GITHUB_STEP_SUMMARY
               echo "\`\`\`" >> $GITHUB_STEP_SUMMARY
             fi
           else
