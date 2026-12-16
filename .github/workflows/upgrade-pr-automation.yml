@@ -9,7 +9,6 @@ on:
 permissions:
   contents: write
   pull-requests: write
-  actions: write
 
 jobs:
   handle-upgrade-pr:
@@ -111,15 +110,14 @@ jobs:
 
           ### What This Means:
           - ❌ Auto-merge cannot proceed (missing version tag)
-          - ❌ Build workflow cannot be triggered automatically
           - 👤 Manual intervention required
 
           ### Manual Steps:
           1. Review and approve this PR manually
           2. Merge the PR
-          3. Manually trigger the build workflow with the correct tag:
+          3. Images are built from main in neubirdai/raven-infra ("Langfuse - Image Build"):
              \`\`\`bash
-             gh workflow run build-push-neubirdai.yml -f git_tag="<your-tag>"
+             gh workflow run langfuse-image-build.yml --repo neubirdai/raven-infra -f ref=main
              \`\`\`
 
           ### To Fix For Next Time:
@@ -159,14 +157,14 @@ jobs:
           $( if [ "${{ steps.check-auto-merge.outputs.auto_merge }}" = "true" ]; then
             echo "✅ **Auto-merge is enabled** - This PR will be automatically approved and merged when all checks pass."
             echo ""
-            echo "🚀 **After merge**: Build workflow will be triggered automatically with tag \`$TAG\`"
+            echo "🚀 **After merge**: neubirdai/raven-infra builds the images from main (Langfuse - Weekly Upgrade Check)"
           else
             echo "👤 **Manual review required** - This PR needs manual approval and merge."
             echo ""
             echo "### After you merge this PR:"
-            echo "Trigger the build workflow to create Docker images:"
+            echo "Images are built from main in neubirdai/raven-infra. The weekly check does it; to build by hand:"
             echo "\`\`\`bash"
-            echo "gh workflow run build-push-neubirdai.yml -f git_tag=\"$TAG\""
+            echo "gh workflow run langfuse-image-build.yml --repo neubirdai/raven-infra -f ref=main"
             echo "\`\`\`"
             echo ""
             echo "**Want auto-merge next time?** Add \`[auto-merge]\` to the PR body when creating it."
@@ -256,23 +254,6 @@ jobs:
             fi
           done
 
-      - name: Trigger build workflow
-        if: steps.auto-merge.outputs.merge_status == 'success' && steps.extract-tag.outputs.tag_valid != 'false'
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          echo "::group::Triggering build workflow"
-          TAG="${{ steps.extract-tag.outputs.git_tag }}"
-
-          echo "PR was auto-merged. Triggering build workflow with tag: $TAG"
-
-          gh workflow run build-push-neubirdai.yml \
-            --ref main \
-            -f git_tag="$TAG"
-
-          echo "::notice::Build workflow triggered successfully"
-          echo "::endgroup::"
-
       - name: Delete merged branch
         if: steps.auto-merge.outputs.merge_status == 'success' && steps.extract-tag.outputs.tag_valid != 'false'
         continue-on-error: true
@@ -304,19 +285,16 @@ jobs:
           ## ✅ Auto-merge Completed Successfully
 
           **PR Status:** Merged and branch deleted
-          **Build Workflow:** Triggered with tag \`$TAG\`
+          **Images:** built from main by neubirdai/raven-infra (not in this repository)
 
           ### Next Steps:
-          1. ✅ Docker images are being built
-          2. ⏳ Wait for build workflow to complete
-          3. 📦 Images will be tagged as:
+          1. ⏳ "Langfuse - Weekly Upgrade Check" in neubirdai/raven-infra builds the images
+          2. 📦 Images will be tagged as:
              - \`neubirdai/langfuse-web:$TAG\`
              - \`neubirdai/langfuse-web:latest\`
              - \`neubirdai/langfuse-worker:$TAG\`
              - \`neubirdai/langfuse-worker:latest\`
-          4. 🚀 Deploy to Langfuse dev → Verify → Langfuse production
-
-          Check the [Build Workflow](https://github.com/${{ github.repository }}/actions/workflows/build-push-neubirdai.yml) for progress.
+          3. 🚀 Deploy to Langfuse dev → Verify → Langfuse production
           EOF
           )
 
@@ -335,7 +313,7 @@ jobs:
           echo "" >> $GITHUB_STEP_SUMMARY
 
           if [ "${{ steps.auto-merge.outputs.merge_status }}" = "success" ]; then
-            echo "**Status**: ✅ Auto-merged and build triggered" >> $GITHUB_STEP_SUMMARY
+            echo "**Status**: ✅ Auto-merged (images are built in neubirdai/raven-infra)" >> $GITHUB_STEP_SUMMARY
           elif [ "${{ steps.check-auto-merge.outputs.auto_merge }}" = "true" ]; then
             echo "**Status**: ⏳ Auto-merge attempted (check logs)" >> $GITHUB_STEP_SUMMARY
           else

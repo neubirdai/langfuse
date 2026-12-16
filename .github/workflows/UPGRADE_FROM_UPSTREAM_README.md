@@ -2,6 +2,19 @@
 
 This document explains all scenarios handled by the automated upstream upgrade workflows and the exact actions required for each.
 
+> **Images are not built here.** This repository is public and holds no registry
+> credentials. `neubirdai/langfuse-web` and `neubirdai/langfuse-worker` are built
+> and pushed from the private `neubirdai/raven-infra` repository by "Langfuse - Image Build"
+> (`.github/workflows/langfuse-image-build.yml`), from this repository's `main`.
+> The weekly check there calls it once an upgrade PR has merged. To build by hand:
+>
+> ```bash
+> gh workflow run langfuse-image-build.yml --repo neubirdai/raven-infra -f ref=main
+> ```
+>
+> The image tag defaults to `v<version>` from `package.json`. Wherever this guide
+> says to trigger a build after a merge, run that command.
+
 ## 📚 Table of Contents
 
 1. [Manual Upgrade Process](#manual-upgrade-process)
@@ -130,7 +143,7 @@ For situations where conflicts occur or manual intervention is required, follow 
     gh pr merge <PR-NUMBER> --merge --admin
 
     # Trigger build
-    gh workflow run build-push-neubirdai.yml -f git_tag=v2.75.2
+    gh workflow run langfuse-image-build.yml --repo neubirdai/raven-infra -f ref=main
     ```
 
 ### Quick Command Reference
@@ -400,7 +413,7 @@ gh workflow run upgrade-from-upstream.yml \
 
 4. **Trigger Build Workflow:**
    ```bash
-   gh workflow run build-push-neubirdai.yml -f git_tag=v2.75.2
+   gh workflow run langfuse-image-build.yml --repo neubirdai/raven-infra -f ref=main
    ```
 
 **Expected Outcome:**
@@ -418,7 +431,7 @@ Status: ✅ Success - PR Created
 PR: https://github.com/your-org/langfuse/pull/123
 👀 Manual Review Required
 Review and merge the PR manually. After merge, trigger build workflow:
-gh workflow run build-push-neubirdai.yml -f git_tag="v2.75.2"
+gh workflow run langfuse-image-build.yml --repo neubirdai/raven-infra -f ref=main
 ```
 
 ---
@@ -680,7 +693,7 @@ gh workflow run upgrade-from-upstream.yml \
 
 4. **Trigger build workflow:**
    ```bash
-   gh workflow run build-push-neubirdai.yml -f git_tag=v2.75.2
+   gh workflow run langfuse-image-build.yml --repo neubirdai/raven-infra -f ref=main
    ```
 
 **Expected Outcome:**
@@ -894,7 +907,7 @@ gh pr review <PR-NUMBER> --approve
 gh pr merge <PR-NUMBER> --merge
 
 # Manually trigger build with correct tag
-gh workflow run build-push-neubirdai.yml -f git_tag=v2.75.2
+gh workflow run langfuse-image-build.yml --repo neubirdai/raven-infra -f ref=main
 ```
 
 **Prevention:**
@@ -986,7 +999,7 @@ gh pr create \
 gh pr merge <PR-NUMBER> --merge --admin
 
 # Then trigger build
-gh workflow run build-push-neubirdai.yml -f git_tag=v2.75.2
+gh workflow run langfuse-image-build.yml --repo neubirdai/raven-infra -f ref=main
 ```
 
 #### 8.5 Build Workflow Trigger Failure
@@ -1001,7 +1014,7 @@ gh workflow run build-push-neubirdai.yml -f git_tag=v2.75.2
 
 ```bash
 # Manually trigger build workflow
-gh workflow run build-push-neubirdai.yml -f git_tag=v2.75.2
+gh workflow run langfuse-image-build.yml --repo neubirdai/raven-infra -f ref=main
 
 # Or trigger via GitHub UI:
 # Actions → Build Push Neubirdai → Run workflow → Enter git_tag
@@ -1111,13 +1124,14 @@ gh run list --workflow=upgrade-pr-automation.yml
 **Check:**
 
 1. Was PR actually merged?
-2. Check "Trigger build workflow" step in PR Automation logs
-3. Verify build workflow file exists: `.github/workflows/build-push-neubirdai.yml`
+2. Images are not built in this repository. The weekly check in neubirdai/raven-infra
+   ("Langfuse - Weekly Upgrade Check") builds them once main reaches the new version;
+   check its run, or build by hand with "Langfuse - Image Build" in raven-infra.
 
 **Manual trigger:**
 
 ```bash
-gh workflow run build-push-neubirdai.yml -f git_tag=v2.75.2
+gh workflow run langfuse-image-build.yml --repo neubirdai/raven-infra -f ref=main
 ```
 
 ### Q: How do I know which tag to use?
@@ -1212,7 +1226,7 @@ gh pr create --title "Upgrade Langfuse to v2.75.2" --body "[auto-merge]" --base 
 gh pr create --title "Upgrade Langfuse to v2.75.2" --base main --head <branch-name>
 gh pr review <PR-NUMBER> --approve
 gh pr merge <PR-NUMBER> --merge
-gh workflow run build-push-neubirdai.yml -f git_tag=v2.75.2
+gh workflow run langfuse-image-build.yml --repo neubirdai/raven-infra -f ref=main
 ```
 
 ---
@@ -1230,4 +1244,4 @@ For issues or questions:
 
 - `.github/workflows/upgrade-from-upstream.yml` - Main upgrade workflow
 - `.github/workflows/upgrade-pr-automation.yml` - PR automation workflow
-- `.github/workflows/build-push-neubirdai.yml` - Build and push workflow
+- Images are built and pushed by `neubirdai/raven-infra`: `.github/workflows/langfuse-image-build.yml`
