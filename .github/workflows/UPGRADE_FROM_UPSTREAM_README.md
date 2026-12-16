@@ -7,7 +7,8 @@ This document explains all scenarios handled by the automated upstream upgrade w
 > and pushed from the private `neubirdai/raven-infra` repository by "Langfuse - Image Build"
 > (`.github/workflows/langfuse-image-build.yml`), from this repository's `main`.
 > When "Langfuse - Weekly Upgrade Check" there started the upgrade, it builds the images
-> once the PR has merged. For any other upgrade (a branch or PR made by hand),
+> once the PR has merged, unless the merge hit a conflict: it stops there, so re-run
+> it after the hand merge. For any other upgrade (a branch or PR made by hand),
 > build by hand:
 >
 > ```bash
@@ -133,7 +134,7 @@ For situations where conflicts occur or manual intervention is required, follow 
    - ✅ PR Automation workflow activates
    - ✅ PR auto-approved
    - ✅ PR auto-merged
-   - 👤 Build the images by hand, or re-run the raven-infra weekly check: it stopped at the conflict
+   - 👤 Build the images by hand or, if the raven-infra weekly check started this upgrade, re-run that run: it stopped at the conflict, and once re-run it builds the images and also updates dev and opens the prod PR
 
 10. **Manual Next Steps** (if auto-merge NOT enabled)
 
@@ -314,7 +315,7 @@ PR Automation Workflow (auto-triggered)
     ↓
 11. Auto-merge PR
     ↓
-12. Build the images in raven-infra by hand (nothing builds a hand-started upgrade)
+12. Build the images in raven-infra by hand (the weekly check builds only the upgrades it starts)
     ↓
 ✅ COMPLETE - merge automated, images built by hand
 ```
@@ -344,7 +345,7 @@ gh workflow run upgrade-from-upstream.yml \
 Status: ✅ Success - PR Created
 PR: https://github.com/your-org/langfuse/pull/123
 🤖 PR Automation: Auto-merge is enabled
-The PR Automation workflow will handle approval and merge; neubirdai/raven-infra builds the images.
+The PR Automation workflow will handle approval and merge. neubirdai/raven-infra builds the images if its weekly check started this upgrade; otherwise build them by hand.
 ```
 
 ---
@@ -565,7 +566,7 @@ Upstream changes merged from tag v2.75.2.
 10. **Wait for automation:**
  - PR Automation workflow will activate
  - PR will be auto-approved and merged
- - Then build the images by hand (`gh workflow run langfuse-image-build.yml --repo neubirdai/raven-infra -f ref=main`) or re-run the raven-infra weekly check: it stopped at the conflict
+ - Then build the images by hand (`gh workflow run langfuse-image-build.yml --repo neubirdai/raven-infra -f ref=main`) or, if the raven-infra weekly check started this upgrade, re-run that run: it stopped at the conflict, and once re-run it builds the images and also updates dev and opens the prod PR
 
 **Expected Outcome:**
 - ✅ Clean branch created and pushed
@@ -574,7 +575,7 @@ Upstream changes merged from tag v2.75.2.
 - ✅ PR created manually with auto-merge marker
 - ✅ PR approved automatically
 - ✅ PR merged automatically
-- 👤 Build the images by hand, or re-run the raven-infra weekly check: it stopped at the conflict
+- 👤 Build the images by hand or, if the raven-infra weekly check started this upgrade, re-run that run: it stopped at the conflict, and once re-run it builds the images and also updates dev and opens the prod PR
 
 **Workflow Summary Shows:**
 ```
@@ -1003,7 +1004,8 @@ gh workflow run langfuse-image-build.yml --repo neubirdai/raven-infra -f ref=mai
 
 Images are not built in this repository. "Langfuse - Weekly Upgrade Check" in
 neubirdai/raven-infra builds them only for an upgrade it started itself, and only
-once this repository's main has reached the new version.
+once this repository's main has reached the new version. After a merge conflict
+it has stopped, so it builds nothing until that run is re-run.
 
 **User Actions:**
 
@@ -1210,7 +1212,7 @@ gh workflow run upgrade-from-upstream.yml \
 gh pr create --title "Upgrade Langfuse to v2.75.2" --body "[auto-merge]" --base main --head <branch-name>
 ```
 
-**Result:** Automation resumes and the PR is auto-merged; then build the images by hand or re-run the raven-infra weekly check (it stopped at the conflict)
+**Result:** Automation resumes and the PR is auto-merged; then build the images by hand or, if the raven-infra weekly check started this upgrade, re-run that run: it stopped at the conflict, and once re-run it builds the images and also updates dev and opens the prod PR
 
 **📖 For detailed conflict resolution steps, see [Manual Upgrade Process](#manual-upgrade-process) at the top.**
 
